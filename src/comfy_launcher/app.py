@@ -1,45 +1,41 @@
 import os
 import sys
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
-
-def _application_dir():
-    """返回应用程序所在目录，兼容 PyInstaller 打包后的环境。"""
-    if getattr(sys, "frozen", False):
-        return os.path.dirname(sys.executable)
-    return BASE_DIR
-
-
-os.chdir(_application_dir())
-if BASE_DIR not in sys.path:
-    sys.path.insert(0, BASE_DIR)
-
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QFont
 from prismqml import App, AsyncQmlPage, Window, WindowType, Theme, setTheme
 
-from data_model import DataModel, NodesDataModel
-from qml_backend.about_backend import AboutBackend
-from qml_backend.nodes_backend import NodesBackend
-from qml_backend.settings_backend import SettingsBackend
-from qml_backend.startup_backend import StartupBackend
-from qml_backend.version_backend import VersionBackend
+from .data_model import DataModel, NodesDataModel, get_application_dir
+from .qml_backend.about_backend import AboutBackend
+from .qml_backend.nodes_backend import NodesBackend
+from .qml_backend.settings_backend import SettingsBackend
+from .qml_backend.startup_backend import StartupBackend
+from .qml_backend.version_backend import VersionBackend
 
 WINDOW_WIDTH = 800
 WINDOW_HEIGHT = 600
 MIN_WINDOW_WIDTH = 600
 MIN_WINDOW_HEIGHT = 600
-QML_DIR = os.path.join(BASE_DIR, "qml")
+APP_DIR = get_application_dir()
+
+
+def _resource_base():
+    """资源根目录：打包后为 PyInstaller 解包目录，源码运行为项目根目录。"""
+    if getattr(sys, "frozen", False):
+        return getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
+    return APP_DIR
+
+
+RESOURCE_DIR = _resource_base()
+QML_DIR = os.path.join(RESOURCE_DIR, "qml")
 
 
 def _resource_path(relative_path):
     """获取资源绝对路径，兼容开发环境与 PyInstaller 打包后的环境。"""
-    if getattr(sys, "frozen", False):
-        base_path = sys._MEIPASS
-    else:
-        base_path = BASE_DIR
-    return os.path.join(base_path, relative_path)
+    return os.path.join(RESOURCE_DIR, relative_path)
+
+
+ICON_PATH = _resource_path(os.path.join("assets", "icon.ico"))
 
 
 def _close_bootloader_splash():
@@ -56,10 +52,10 @@ def _close_bootloader_splash():
 
 def ensure_config_files():
     """确保配置文件正确移动到 configs 目录。"""
-    configs_dir = os.path.join(_application_dir(), "configs")
+    configs_dir = os.path.join(get_application_dir(), "configs")
     os.makedirs(configs_dir, exist_ok=True)
 
-    launcher_ini = os.path.join(_application_dir(), "launcher.ini")
+    launcher_ini = os.path.join(get_application_dir(), "launcher.ini")
     configs_launcher_ini = os.path.join(configs_dir, "launcher.ini")
 
     if os.path.exists(launcher_ini) and not os.path.exists(configs_launcher_ini):
@@ -93,7 +89,7 @@ class MainWindow(Window):
         self._set_window_property("lazyAnimationType", 0)
         self._set_window_property("closeAnimationType", 0)
 
-        icon_path = _resource_path("icon.ico")
+        icon_path = ICON_PATH
         if os.path.exists(icon_path):
             self.setWindowIcon(icon_path)
         else:
@@ -151,18 +147,19 @@ class MainWindow(Window):
 
 
 def main():
+    os.chdir(APP_DIR)
+
     App.setHighDpiScaleFactorRoundingPolicy(
         Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
     )
 
     ensure_config_files()
 
-    icon_path = _resource_path("icon.ico")
     app = App(
         sys.argv,
         window_width=WINDOW_WIDTH,
         window_height=WINDOW_HEIGHT,
-        application_icon=icon_path if os.path.exists(icon_path) else None,
+        application_icon=ICON_PATH if os.path.exists(ICON_PATH) else None,
         persist_appearance=False,
         auto_update_slot_redirect=False,
     )

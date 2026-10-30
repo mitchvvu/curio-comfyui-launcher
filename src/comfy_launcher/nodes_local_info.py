@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 import platform
 
-from data_model import get_application_dir
+from .data_model import get_application_dir
 
 def get_custom_nodes_path():
     """获取custom_nodes文件夹路径"""

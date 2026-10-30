@@ -17,7 +17,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QGuiApplication
 
-from process_manager import ComfyUIProcessManager
+from ..process_manager import ComfyUIProcessManager
 
 # ANSI 颜色代码 → HTML 颜色（与旧版启动面板保持一致）
 ANSI_COLOR_MAP = {

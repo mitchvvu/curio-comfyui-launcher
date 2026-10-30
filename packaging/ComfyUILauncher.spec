@@ -7,9 +7,17 @@ QtQuick / QtQuick.Controls / QtQuick.Dialogs / QtSvg / QtNetwork 等，
 所以这里在官方默认行为的基础上做「瘦身」，显式剔除用不到的 Qt 模块、翻译文件
 以及无关的第三方包（numpy / PIL / qrcode）。
 """
+import os
+
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('qml', 'qml'), ('icon.ico', '.')]
+# 仓库根目录（spec 位于 packaging/ 下，main.py、qml、assets 都在其上级）
+SPEC_ROOT = os.path.abspath(os.path.join(SPECPATH, '..'))
+
+datas = [
+    (os.path.join(SPEC_ROOT, 'qml'), 'qml'),
+    (os.path.join(SPEC_ROOT, 'assets'), 'assets'),
+]
 binaries = []
 hiddenimports = []
 tmp_ret = collect_all('prismqml')
@@ -77,8 +85,8 @@ def _should_drop(dest):
 
 
 a = Analysis(
-    ['main_qml.py'],
-    pathex=[],
+    [os.path.join(SPEC_ROOT, 'main.py')],
+    pathex=[os.path.join(SPEC_ROOT, 'src')],
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
@@ -99,7 +107,7 @@ pyz = PYZ(a.pure)
 # bootloader 启动图：双击后由 PyInstaller 引导器在解压/导入阶段立即显示，
 # 覆盖 Python/Qt 尚未起来的那几秒；Qt 窗口就绪后由程序调用 pyi_splash.close() 关闭。
 splash = Splash(
-    'splash.png',
+    os.path.join(SPEC_ROOT, 'assets', 'splash.png'),
     binaries=a.binaries,
     datas=a.datas,
     text_pos=None,
@@ -117,7 +125,7 @@ exe = EXE(
     splash,
     splash.binaries,
     [],
-    name='ComfyUILauncherV0.7.0',
+    name='ComfyUILauncherV0.7.1',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -130,5 +138,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['icon.ico'],
+    icon=[os.path.join(SPEC_ROOT, 'assets', 'icon.ico')],
 )

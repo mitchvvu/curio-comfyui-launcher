@@ -2,7 +2,7 @@ import os
 from PySide6.QtCore import QObject, Signal, QProcess
 import locale
 
-from data_model import get_application_dir
+from .data_model import get_application_dir
 
 class ComfyUIProcessManager(QObject):
     # 定义信号

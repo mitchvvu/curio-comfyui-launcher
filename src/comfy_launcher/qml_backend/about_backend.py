@@ -1,6 +1,8 @@
 from PySide6.QtCore import QObject, Signal, Property
 
-APP_VERSION = "0.7.0"
+from .. import __version__
+
+APP_VERSION = __version__
 APP_TITLE = "ComfyUI 启动器"
 
 

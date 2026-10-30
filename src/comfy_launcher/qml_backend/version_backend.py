@@ -16,7 +16,7 @@ from PySide6.QtCore import (
     Slot,
 )
 
-from data_model import get_application_dir
+from ..data_model import get_application_dir
 
 DEFAULT_SOURCE_URL = "https://github.com/Comfy-Org/ComfyUI.git"
 

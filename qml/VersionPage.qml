@@ -6,7 +6,7 @@ Item {
     id: root
     property var backend
 
-    readonly property color accentTeal: "#00a7b3"
+    readonly property color accentBlue: "#0f63ac"
 
     Connections {
         target: backend
@@ -154,7 +154,7 @@ Item {
                     Item {
                         id: versionToolbar
                         width: parent.width
-                        height: 40
+                        height: 50
 
                         SegmentedControl {
                             id: tabControl
@@ -173,8 +173,9 @@ Item {
                         Button {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            height: 40
+                            height: 50
                             style: Enums.button.style_primary
+                            icon: "ArrowSwap"
                             text: backend.busy ? "处理中..." : "切换版本"
                             enabled: !backend.busy && backend.selectedIndex >= 0
                             onClicked: switchDialog.open()
@@ -209,6 +210,12 @@ Item {
                                 required property string date
                                 required property string text
                                 required property bool isCurrent
+
+                                readonly property int commitWidth: 150
+                                readonly property int dateWidth: 140
+                                // 窗口变窄时依次隐藏 Commit、日期列，给说明列留出空间
+                                readonly property bool showCommit: versionList.width >= 570
+                                readonly property bool showDate: versionList.width >= 420
 
                                 width: versionList.width
                                 height: 55
@@ -246,12 +253,13 @@ Item {
                                     spacing: 0
 
                                     Label {
-                                        width: 150
+                                        width: versionRow.commitWidth
+                                        visible: versionRow.showCommit
                                         height: 55
                                         verticalAlignment: Text.AlignVCenter
                                         elide: Text.ElideRight
                                         type: Enums.label.type_body_strong
-                                        customTextColor: root.accentTeal
+                                        customTextColor: root.accentBlue
                                         text: "Commit: " + commitId
 
                                         MouseArea {
@@ -262,7 +270,8 @@ Item {
                                     }
 
                                     Label {
-                                        width: 180
+                                        width: versionRow.dateWidth
+                                        visible: versionRow.showDate
                                         height: 55
                                         verticalAlignment: Text.AlignVCenter
                                         elide: Text.ElideRight
@@ -271,7 +280,9 @@ Item {
                                     }
 
                                     Label {
-                                        width: versionList.width - 150 - 180 - 90
+                                        width: versionList.width - 90
+                                               - (versionRow.showCommit ? versionRow.commitWidth : 0)
+                                               - (versionRow.showDate ? versionRow.dateWidth : 0)
                                         height: 55
                                         verticalAlignment: Text.AlignVCenter
                                         elide: Text.ElideRight

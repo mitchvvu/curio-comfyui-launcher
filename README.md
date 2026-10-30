@@ -1,6 +1,6 @@
 # ComfyUI 启动器
 
-![Version](https://img.shields.io/badge/version-0.7.0-blue)
+![Version](https://img.shields.io/badge/version-0.7.1-blue)
 ![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white)
 ![PySide6](https://img.shields.io/badge/PySide6-6.x-41CD52?logo=qt&logoColor=white)
 ![PrismQML](https://img.shields.io/badge/PrismQML-0.4.2-purple)
@@ -49,18 +49,18 @@
 ### 节点管理
 
 - **自定义节点安装**：填写 Git 地址一键 `git clone` 安装（可选走代理）
-- **自定义节点管理**：分页列表展示，支持启用 / 禁用节点、打开节点目录、刷新列表、获取本地版本
+- **自定义节点管理**：列表展示，支持启用 / 禁用节点、打开节点目录、刷新列表、获取本地版本
 - **单节点版本管理**：查看单个节点的版本历史并切换
 - **依赖管理**
   - 镜像源切换（清华、阿里云、中科大、华为云、腾讯云等）
   - 操作类型：安装单个依赖 / 卸载单个依赖 / WHL 安装 / 依赖文件安装
-  - 一键安装「ComfyUI 本体 + 前端 + 工作流 + 文档」依赖
+  - 一键安装「CF 主要依赖」：提取本体 `requirements.txt` 中所有 `comfyui-` / `comfy-` 开头的条目，安装结束后自动删除临时依赖文件
   - 导出依赖列表、打开本体依赖文件
   - 针对单个节点安装其 `requirements.txt`（右键「安装依赖」按钮可直接打开该依赖文件）
 
 ### 设置
 
-- **代理设置**：启用代理、代理类型（系统代理 / SOCKS5）、代理地址与端口
+- **代理设置**：启用代理、代理类型（系统代理 / SOCKS5）、代理地址与端口（同行输入，网址框自适应）
 - **局域网设置**：启用局域网访问、监听地址、自定义端口
 - **Python 解释器路径**：支持使用自定义 `python.exe`（便携版之外的环境）
 - **高级启动参数**：自定义输出/输入目录、显存模式与预留显存、禁用元数据（图片不保存工作流）、Manager 重启命令接管及关键词
@@ -93,7 +93,7 @@ gitpython>=3.1.30
 
 ### 1. 下载发布版（推荐）
 
-1. 前往 Releases 下载最新的 `ComfyUILauncherV0.7.0.exe`
+1. 前往 Releases 下载最新的 `ComfyUILauncherV0.7.1.exe`
 2. 将 exe 放到 **ComfyUI 便携版根目录**（即与 `python_embeded` 文件夹同级）
 3. 双击运行即可
 
@@ -104,7 +104,7 @@ ComfyUI_windows_portable/
 ├─ python_embeded/
 ├─ ComfyUI/
 ├─ update/
-└─ ComfyUILauncherV0.7.0.exe   ← 启动器放在这里
+└─ ComfyUILauncherV0.7.1.exe   ← 启动器放在这里
 ```
 
 ### 2. 从源码运行
@@ -118,26 +118,30 @@ cd CF启动管理器fluent版
 pip install -r requirements.txt
 
 # 3) 启动
-python main_qml.py
+python main.py
 ```
 
-也可以直接双击 `0运行GUI.bat`（默认调用 conda 环境 `py310`）。
+也可以直接双击 `scripts/run-gui.bat`（默认调用 conda 环境 `py310`）。
 
 > 首次运行会自动创建 `configs/` 目录并生成默认配置文件。
+
+### 3. 运行单元测试（可选）
+
+```bash
+python -m unittest discover -s tests -v
+```
 
 ---
 
 ## 打包发布
 
-双击 `1编译程序.bat`，或手动执行：
+双击 `scripts/build-exe.bat`，或手动执行：
 
 ```bash
-pyinstaller --name="ComfyUILauncherV0.7.0" --noconsole --onefile --clean ^
-  --collect-all prismqml --add-data="qml;qml" --add-data="icon.ico;." ^
-  --icon="icon.ico" main_qml.py
+pyinstaller --clean packaging/ComfyUILauncher.spec
 ```
 
-打包产物位于 `dist/ComfyUILauncherV0.7.0.exe`。
+打包产物位于 `dist/ComfyUILauncherV0.7.1.exe`。
 
 ---
 
@@ -145,28 +149,38 @@ pyinstaller --name="ComfyUILauncherV0.7.0" --noconsole --onefile --clean ^
 
 ```
 CF启动管理器fluent版/
-├─ main_qml.py                 # QML 界面入口
-├─ qml/                        # QML 界面（一个页面一个文件）
+├─ main.py                     # 源码入口（把 src 加入 sys.path 后启动应用）
+├─ pyproject.toml              # 项目元数据与包配置（版本号唯一来源）
+├─ requirements.txt            # 运行时与打包依赖
+├─ qml/                        # QML 界面
 │  ├─ StartupPage.qml          #   启动页
 │  ├─ VersionPage.qml          #   版本管理页
 │  ├─ NodesPage.qml            #   节点管理页
+│  ├─ DependencyPage.qml       #   依赖管理页
 │  ├─ SettingsPage.qml         #   设置页
-│  └─ AboutPage.qml            #   关于页
-├─ qml_backend/                # 各页面的 Python 后端（通过 Property/Slot 暴露给 QML）
-│  ├─ startup_backend.py
-│  ├─ version_backend.py
-│  ├─ nodes_backend.py
-│  ├─ node_version_backend.py
-│  ├─ settings_backend.py
-│  └─ about_backend.py
-├─ data_model.py               # 配置读取与持久化（INI）
-├─ process_manager.py          # ComfyUI 进程的启动/停止/日志
-├─ nodes_local_info.py         # 本地节点信息读取
-├─ icon.ico / icon.svg         # 应用图标
-├─ requirements.txt
-├─ 0运行GUI.bat                # 一键运行（源码）
-├─ 1编译程序.bat               # 一键打包
-└─ docs/                       # 需求说明与启动参数文档
+│  ├─ AboutPage.qml            #   关于页
+│  ├─ PageHeader.qml           #   页面面包屑组件
+│  └─ SwitchRow.qml            #   开关行组件
+├─ src/
+│  └─ comfy_launcher/
+│     ├─ __init__.py           # 版本号
+│     ├─ app.py                # 应用入口、主窗口与页面装配
+│     ├─ data_model.py         # 配置读取与持久化（INI）
+│     ├─ process_manager.py    # ComfyUI 进程的启动/停止/日志
+│     ├─ nodes_local_info.py   # 本地节点与 Git 版本信息
+│     └─ qml_backend/          # 各页面的 Python 后端（Property/Slot 暴露给 QML）
+├─ assets/                     # icon.ico / icon.svg / splash.png
+├─ scripts/                    # run-gui.bat（源码运行）/ build-exe.bat（打包）
+├─ packaging/                  # ComfyUILauncher.spec（PyInstaller 配置）
+├─ tests/                      # 单元测试（unittest）
+├─ docs/                       # 文档
+│  ├─ CF启动器功能说明.md
+│  ├─ ComfyUI启动参数详解.md
+│  ├─ 使用的启动参数.md
+│  ├─ dev-notes/               # 开发笔记
+│  ├─ examples/                # 示例文件（如导出的依赖列表）
+│  └─ assets/                  # 文档图片
+└─ configs/                    # 运行时生成的配置（不纳入版本控制）
 ```
 
 ---
@@ -177,12 +191,14 @@ CF启动管理器fluent版/
 
 | 文件 | 用途 |
 | --- | --- |
-| `configs/launcher.ini` | 代理、局域网、Python 路径、高级启动参数等设置 |
-| `configs/nodes.ini` | 节点管理的镜像源、代理等设置 |
-| `configs/version.ini` | 版本管理的更新源、代理等设置 |
-| `configs/git.ini` | Git 相关配置 |
-| `configs/nodes_list.ini` | 自定义节点列表 |
-| `configs/nodes_list_git.ini` | 自定义节点的 Git 信息缓存 |
+| `configs/launcher.ini` | 全局设置：代理、局域网、Python 路径、高级启动参数 |
+| `configs/nodes.ini` | 节点设置：pip 镜像源、Git/依赖代理、节点启用状态、单节点版本页选项 |
+| `configs/version.ini` | 版本管理设置：更新源、代理开关、最近更新时间 |
+| `configs/git.ini` | 版本列表缓存（稳定版 / 开发版条目） |
+| `configs/nodes_list.ini` | 自定义节点列表与显示名 |
+| `configs/nodes_list_git.ini` | 自定义节点的 Git 版本与提交时间缓存 |
+
+这些文件由程序自动创建和维护，删除后会按默认值重新生成。
 
 ---
 
@@ -192,7 +208,7 @@ CF启动管理器fluent版/
 A：请确认 exe（或源码目录）与 `python_embeded` 文件夹处于同一级目录；或到「设置 → Python 路径设置」中手动指定 `python.exe`。
 
 **Q：启动/更新节点时下载很慢或失败？**
-A：在对应页面勾选「启用代理」，或在「设置 → 代理设置」中配置代理地址与端口；依赖安装可在「节点管理 → 依赖管理」中切换国内镜像源。
+A：在对应页面勾选「启用代理」，或在「设置 → 代理设置」中配置代理地址与端口；依赖安装可在「依赖管理」页切换国内镜像源。
 
 **Q：切换 ComfyUI 版本后我的改动不见了？**
 A：版本切换基于 Git checkout，会丢弃未提交的本地修改，切换前请先自行备份或提交。
@@ -221,4 +237,4 @@ A：可以。初始为 800x600，可自由拉伸，最小 600x600。
 
 ## 许可证
 
-本项目采用 MIT 许可证，详见 `LICENSE` 文件。
+本项目采用 MIT 许可证。

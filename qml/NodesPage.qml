@@ -516,12 +516,19 @@ Item {
                             model: backend.nodeModel
 
                             delegate: Rectangle {
+                                id: nodeRow
                                 required property int index
                                 required property string nameHtml
                                 required property string version
                                 required property string date
                                 required property bool isEnabled
                                 required property bool hasRequirements
+
+                                readonly property int commitWidth: 90
+                                readonly property int dateWidth: 130
+                                // 窗口变窄时依次隐藏 commit 号、时间列
+                                readonly property bool showCommit: nodeList.width >= 700
+                                readonly property bool showDate: nodeList.width >= 560
 
                                 width: nodeList.width
                                 height: 55
@@ -555,7 +562,8 @@ Item {
                                     }
 
                                     Label {
-                                        width: 110
+                                        width: nodeRow.commitWidth
+                                        visible: nodeRow.showCommit
                                         height: 55
                                         verticalAlignment: Text.AlignVCenter
                                         elide: Text.ElideRight
@@ -564,7 +572,8 @@ Item {
                                     }
 
                                     Label {
-                                        width: 160
+                                        width: nodeRow.dateWidth
+                                        visible: nodeRow.showDate
                                         height: 55
                                         verticalAlignment: Text.AlignVCenter
                                         elide: Text.ElideRight

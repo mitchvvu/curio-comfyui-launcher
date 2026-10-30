@@ -3,3 +3,7 @@
 __pycache__/
 /configs/
 /版本备份/
+/.screenshots/
+/.pytest_cache/
+/logs/
+*.log

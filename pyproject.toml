@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "comfy-launcher"
+dynamic = ["version", "dependencies"]
+description = "ComfyUI 图形化启动器"
+requires-python = ">=3.10"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.dynamic]
+version = { attr = "comfy_launcher.__version__" }
+dependencies = { file = ["requirements.txt"] }

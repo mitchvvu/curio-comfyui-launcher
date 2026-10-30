@@ -114,25 +114,30 @@ Item {
                             LineEdit {
                                 id: proxyHostEdit
                                 width: parent.width - root.paramLabelWidth - 10
+                                       - proxyPortGroup.width - 10
                                 height: 32
                                 text: backend.proxyHost
                                 onTextEdited: backend.proxyHost = text
                             }
-                        }
 
-                        Row {
-                            width: parent.width
-                            spacing: 10
+                            Row {
+                                id: proxyPortGroup
+                                spacing: 2
 
-                            ParamLabel { text: "端口号:" }
+                                Label {
+                                    height: 32
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: ":"
+                                }
 
-                            LineEdit {
-                                id: proxyPortEdit
-                                width: 80
-                                height: 32
-                                text: backend.proxyPort
-                                onTextEdited: backend.proxyPort = text
-                                validator: IntValidator { bottom: 1; top: 65535 }
+                                LineEdit {
+                                    id: proxyPortEdit
+                                    width: 80
+                                    height: 32
+                                    text: backend.proxyPort
+                                    onTextEdited: backend.proxyPort = text
+                                    validator: IntValidator { bottom: 1; top: 65535 }
+                                }
                             }
                         }
                     }

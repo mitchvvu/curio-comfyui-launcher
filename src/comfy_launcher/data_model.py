@@ -9,7 +9,8 @@ def get_application_dir():
     """返回应用程序所在目录：打包后为 exe 所在目录，源码运行为项目根目录。"""
     if getattr(sys, "frozen", False):
         return os.path.dirname(sys.executable)
-    return os.path.dirname(os.path.abspath(__file__))
+    # 本文件位于 <项目根>/src/comfy_launcher/data_model.py
+    return str(Path(__file__).resolve().parents[2])
 
 
 class DataModel:

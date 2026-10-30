@@ -65,7 +65,7 @@ Item {
 
                     Button {
                         id: startButton
-                        width: Math.round(controlRow.width * 0.5)
+                        width: Math.round((controlRow.width - 20) / 3)
                         height: 50
                         style: Enums.button.style_primary
                         icon: "Power"

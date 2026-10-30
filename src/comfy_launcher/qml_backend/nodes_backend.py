@@ -19,9 +19,9 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QGuiApplication
 
-import nodes_local_info
-from data_model import get_application_dir
-from qml_backend.node_version_backend import NodeVersionBackend
+from .. import nodes_local_info
+from ..data_model import get_application_dir
+from .node_version_backend import NodeVersionBackend
 
 MIRROR_CONFIGS = [
     ("PIP官方源（国外）", ""),
@@ -48,6 +48,24 @@ MIRROR_CONFIGS = [
 ]
 
 DEP_TYPES = ["安装单个依赖", "卸载单个依赖", "WHL安装", "依赖文件安装"]
+
+
+def read_comfyui_dependencies(requirements_path):
+    """读取依赖文件，返回其中所有 comfyui-/comfy- 开头的条目（保持原顺序）。"""
+    if not os.path.exists(requirements_path):
+        return []
+    dependencies = []
+    try:
+        with open(requirements_path, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                if line.lower().startswith(("comfyui-", "comfy-")):
+                    dependencies.append(line)
+    except Exception as e:
+        print(f"[错误-read_comfyui_deps] 读取依赖文件失败: {str(e)}")
+    return dependencies
 
 
 class NodeListModel(QAbstractListModel):
@@ -525,39 +543,22 @@ class NodesBackend(QObject):
             on_finish=on_finish,
         )
 
-    def _parse_package_from_requirements(self, package_name):
-        req_path = os.path.join(self.get_comfyui_path(), "requirements.txt")
-        if not os.path.exists(req_path):
-            return None
-        try:
-            with open(req_path, "r", encoding="utf-8") as f:
-                for line in f:
-                    line = line.strip()
-                    if not line or line.startswith("#"):
-                        continue
-                    if package_name.lower() in line.lower():
-                        return line
-        except Exception as e:
-            print(f"[错误-parse_package] 读取requirements.txt失败: {str(e)}")
-        return None
+    def _read_comfyui_dependencies(self):
+        return read_comfyui_dependencies(
+            os.path.join(self.get_comfyui_path(), "requirements.txt")
+        )
 
     @Slot()
-    def installComfyuiThreeDeps(self):
-        dependencies = []
-        for package in (
-            "comfyui-frontend-package",
-            "comfyui-workflow-templates",
-            "comfyui-embedded-docs",
-        ):
-            dep = self._parse_package_from_requirements(package)
-            if dep:
-                dependencies.append(dep)
+    def installComfyuiMainDeps(self):
+        dependencies = self._read_comfyui_dependencies()
         if not dependencies:
-            self.notifyError.emit("错误", "未在requirements.txt中找到任何ComfyUI相关依赖")
+            self.notifyError.emit(
+                "错误", "未在requirements.txt中找到任何comfyui-或comfy-开头的依赖"
+            )
             return
-        req_three_path = os.path.join(self.get_comfyui_path(), "req_three.txt")
+        req_comfy_path = os.path.join(self.get_comfyui_path(), "req_comfy.txt")
         try:
-            with open(req_three_path, "w", encoding="utf-8") as f:
+            with open(req_comfy_path, "w", encoding="utf-8") as f:
                 for dep in dependencies:
                     f.write(f"{dep}\n")
         except Exception as e:
@@ -566,13 +567,13 @@ class NodesBackend(QObject):
 
         def cleanup():
             try:
-                if os.path.exists(req_three_path):
-                    os.remove(req_three_path)
+                if os.path.exists(req_comfy_path):
+                    os.remove(req_comfy_path)
             except Exception as e:
                 print(f"删除临时文件失败: {str(e)}")
 
         started = self.installRequirementsFile(
-            req_three_path, self._mirror_params(), on_finish=cleanup
+            req_comfy_path, self._mirror_params(), on_finish=cleanup
         )
         if not started:
             cleanup()
@@ -788,7 +789,7 @@ class NodesBackend(QObject):
         return flags
 
     def _build_name_html(self, name, has_update):
-        base_color = "#feb201" if has_update else "#00a7b3"
+        base_color = "#feb201" if has_update else "#0f63ac"
         inner = name
         query = self._search_text.strip()
         if query:

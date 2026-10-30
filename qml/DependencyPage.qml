@@ -167,7 +167,8 @@ Item {
                         ParamLabel { text: "操作类型:" }
 
                         ComboBox {
-                            width: 160
+                            width: parent.width - root.paramLabelWidth
+                                   - depBrowseButton.width - 20
                             height: 32
                             model: backend.depTypeNames
                             currentIndex: backend.depTypeIndex
@@ -190,9 +191,12 @@ Item {
                         width: parent.width
                         spacing: 10
 
+                        ParamLabel { text: "名称/路径:" }
+
                         LineEdit {
                             id: depEdit
-                            width: parent.width - depExecButton.width - 10
+                            width: parent.width - root.paramLabelWidth
+                                   - depExecButton.width - 20
                             height: 32
                             text: backend.depText
                             placeholderText: backend.depPlaceholder
@@ -201,6 +205,7 @@ Item {
 
                         Button {
                             id: depExecButton
+                            width: depBrowseButton.width
                             height: 32
                             style: Enums.button.style_primary
                             text: "执行"
@@ -208,17 +213,20 @@ Item {
                         }
                     }
 
-                    Flow {
+                    Row {
                         width: parent.width
                         spacing: 10
 
                         Button {
+                            width: Math.round((parent.width - 20) / 3)
                             height: 32
-                            text: "安装CF本体前端工作流文档依赖"
-                            onClicked: backend.installComfyuiThreeDeps()
+                            text: "安装CF主要依赖"
+                            toolTipText: "安装ComfyUI依赖中以comfyui-或comfy-开头的条目"
+                            onClicked: backend.installComfyuiMainDeps()
                         }
 
                         Button {
+                            width: Math.round((parent.width - 20) / 3)
                             height: 32
                             icon: "Document"
                             text: "打开本体依赖"
@@ -226,6 +234,7 @@ Item {
                         }
 
                         Button {
+                            width: Math.round((parent.width - 20) / 3)
                             height: 32
                             icon: "Document"
                             text: "导出依赖列表"
