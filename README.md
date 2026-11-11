@@ -1,6 +1,6 @@
 # ComfyUI 启动器
 
-![Version](https://img.shields.io/badge/version-0.7.1-blue)
+![Version](https://img.shields.io/badge/version-0.7.2-blue)
 ![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white)
 ![PySide6](https://img.shields.io/badge/PySide6-6.x-41CD52?logo=qt&logoColor=white)
 ![PrismQML](https://img.shields.io/badge/PrismQML-0.4.2-purple)
@@ -12,6 +12,8 @@
 界面基于 **QML + PrismQML** 构建，逻辑由 Python（PySide6）后端驱动，配置全部本地持久化，开箱即用。
 
 > 本项目针对 **ComfyUI 官方便携版（python_embeded）** 设计，需与 `python_embeded` 文件夹放在同一级目录。
+
+> v0.7.2 起进程启停改为 Windows Job 作业对象管理，点「停止」不会再残留 `python.exe`，详见 [更新日志](docs/更新日志.md)。
 
 ---
 
@@ -35,7 +37,9 @@
 ### 启动页
 
 - **一键启动 / 停止 / 重启** ComfyUI，实时显示运行状态
-- **强行停止**：ComfyUI 卡死或无响应时，强制结束所有相关 `python.exe` 进程
+- **可靠停止**：基于 Windows Job 作业对象管理整棵进程树，停止时先发送 Ctrl-C 让 Python 优雅退出，超时后强制结束；关闭启动器也不会残留 `python.exe`
+- **无黑窗启动**：ComfyUI 以隐藏控制台方式运行，日志全部输出到启动页日志面板
+- **强行停止**：ComfyUI 卡死或无响应时，强制结束整棵进程树及残留 `python.exe` 进程
 - **运行日志**：实时输出启动日志，支持「清空日志 / 复制日志 / 保存到文件」
 - **文件夹快捷访问**：一键打开根目录、节点目录、模型目录、用户工作流、输入文件夹、输出文件夹
 
@@ -93,7 +97,7 @@ gitpython>=3.1.30
 
 ### 1. 下载发布版（推荐）
 
-1. 前往 Releases 下载最新的 `ComfyUILauncherV0.7.1.exe`
+1. 前往 Releases 下载最新的 `ComfyUILauncherV0.7.2.exe`
 2. 将 exe 放到 **ComfyUI 便携版根目录**（即与 `python_embeded` 文件夹同级）
 3. 双击运行即可
 
@@ -104,7 +108,7 @@ ComfyUI_windows_portable/
 ├─ python_embeded/
 ├─ ComfyUI/
 ├─ update/
-└─ ComfyUILauncherV0.7.1.exe   ← 启动器放在这里
+└─ ComfyUILauncherV0.7.2.exe   ← 启动器放在这里
 ```
 
 ### 2. 从源码运行
@@ -141,7 +145,7 @@ python -m unittest discover -s tests -v
 pyinstaller --clean packaging/ComfyUILauncher.spec
 ```
 
-打包产物位于 `dist/ComfyUILauncherV0.7.1.exe`。
+打包产物位于 `dist/ComfyUILauncherV0.7.2.exe`。
 
 ---
 
@@ -167,6 +171,7 @@ CF启动管理器fluent版/
 │     ├─ app.py                # 应用入口、主窗口与页面装配
 │     ├─ data_model.py         # 配置读取与持久化（INI）
 │     ├─ process_manager.py    # ComfyUI 进程的启动/停止/日志
+│     ├─ win_job.py            # Windows Job 作业对象封装（隐藏控制台 / 整树停止）
 │     ├─ nodes_local_info.py   # 本地节点与 Git 版本信息
 │     └─ qml_backend/          # 各页面的 Python 后端（Property/Slot 暴露给 QML）
 ├─ assets/                     # icon.ico / icon.svg / splash.png
@@ -175,6 +180,7 @@ CF启动管理器fluent版/
 ├─ tests/                      # 单元测试（unittest）
 ├─ docs/                       # 文档
 │  ├─ CF启动器功能说明.md
+│  ├─ 更新日志.md
 │  ├─ ComfyUI启动参数详解.md
 │  ├─ 使用的启动参数.md
 │  ├─ dev-notes/               # 开发笔记
@@ -213,6 +219,12 @@ A：在对应页面勾选「启用代理」，或在「设置 → 代理设置�
 **Q：切换 ComfyUI 版本后我的改动不见了？**
 A：版本切换基于 Git checkout，会丢弃未提交的本地修改，切换前请先自行备份或提交。
 
+**Q：点击「停止」后还有残留进程吗？**
+A：不会。停止会先向 ComfyUI 发送 Ctrl-C 让其自行收尾，3 秒内未退出则结束整个 Job（包含所有子进程）；直接关闭启动器时也会一并清理。
+
+**Q：为什么启动 ComfyUI 后不再弹出黑色命令行窗口？**
+A：v0.7.2 起改为隐藏控制台方式启动，运行日志全部显示在启动页的日志面板中。
+
 **Q：窗口可以调整大小吗？**
 A：可以。初始为 800x600，可自由拉伸，最小 600x600。
 
@@ -223,6 +235,7 @@ A：可以。初始为 800x600，可自由拉伸，最小 600x600。
 - Python 3.10 + PySide6（Qt 6）
 - QML / Qt Quick 界面，[PrismQML](https://pypi.org/project/prismqml/) 提供窗口与控件
 - GitPython / Git 命令行：版本与节点仓库管理
+- Windows Job Object（ctypes）：管理 ComfyUI 进程树、优雅停止与退出清理
 - ConfigParser（INI）：配置持久化
 - PyInstaller：单文件打包
 

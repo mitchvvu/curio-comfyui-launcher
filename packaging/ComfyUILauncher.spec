@@ -125,7 +125,7 @@ exe = EXE(
     splash,
     splash.binaries,
     [],
-    name='ComfyUILauncherV0.7.1',
+    name='ComfyUILauncherV0.7.2',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

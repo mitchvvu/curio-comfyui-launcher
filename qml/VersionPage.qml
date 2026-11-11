@@ -213,12 +213,17 @@ Item {
 
                                 readonly property int commitWidth: 150
                                 readonly property int dateWidth: 140
-                                // 窗口变窄时依次隐藏 Commit、日期列，给说明列留出空间
-                                readonly property bool showCommit: versionList.width >= 570
-                                readonly property bool showDate: versionList.width >= 420
+                                // 界面宽度不足 1024 时，把日期移到 Commit 下方
+                                readonly property bool compact: root.width < 1024
+                                // 宽屏时窗口继续变窄则依次隐藏 Commit、日期列
+                                readonly property bool showCommit: versionRow.compact
+                                                                    || versionList.width >= 570
+                                readonly property bool showDate: !versionRow.compact
+                                                                  && versionList.width >= 420
+                                readonly property int rowHeight: versionRow.compact ? 64 : 55
 
                                 width: versionList.width
-                                height: 55
+                                height: rowHeight
                                 color: index === versionList.currentIndex
                                        ? Qt.rgba(Enums.accentColor.r, Enums.accentColor.g, Enums.accentColor.b, 0.18)
                                        : (rowHover.hovered ? Enums.hoverColor : "transparent")
@@ -247,14 +252,49 @@ Item {
                                 }
 
                                 Row {
+                                    id: versionInfoRow
                                     anchors.left: parent.left
                                     anchors.leftMargin: 14
                                     anchors.verticalCenter: parent.verticalCenter
+                                    width: versionList.width - 90
                                     spacing: 0
+                                    clip: true
+
+                                    // 窄屏：日期显示在蓝色 Commit 下方，减少横向挤压
+                                    Column {
+                                        visible: versionRow.compact
+                                        width: versionRow.commitWidth
+                                        spacing: 0
+
+                                        Label {
+                                            width: parent.width
+                                            height: 24
+                                            verticalAlignment: Text.AlignVCenter
+                                            elide: Text.ElideRight
+                                            type: Enums.label.type_body_strong
+                                            customTextColor: root.accentBlue
+                                            text: "Commit: " + commitId
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: backend.openCommitUrl(commitId)
+                                            }
+                                        }
+
+                                        Label {
+                                            width: parent.width
+                                            height: 22
+                                            verticalAlignment: Text.AlignVCenter
+                                            elide: Text.ElideRight
+                                            type: Enums.label.type_caption
+                                            text: date
+                                        }
+                                    }
 
                                     Label {
                                         width: versionRow.commitWidth
-                                        visible: versionRow.showCommit
+                                        visible: !versionRow.compact && versionRow.showCommit
                                         height: 55
                                         verticalAlignment: Text.AlignVCenter
                                         elide: Text.ElideRight
@@ -271,7 +311,7 @@ Item {
 
                                     Label {
                                         width: versionRow.dateWidth
-                                        visible: versionRow.showDate
+                                        visible: !versionRow.compact && versionRow.showDate
                                         height: 55
                                         verticalAlignment: Text.AlignVCenter
                                         elide: Text.ElideRight
@@ -280,9 +320,14 @@ Item {
                                     }
 
                                     Label {
-                                        width: versionList.width - 90
-                                               - (versionRow.showCommit ? versionRow.commitWidth : 0)
-                                               - (versionRow.showDate ? versionRow.dateWidth : 0)
+                                        width: versionInfoRow.width
+                                               - (versionRow.compact
+                                                  ? versionRow.commitWidth
+                                                  : (versionRow.showCommit
+                                                     ? versionRow.commitWidth : 0)
+                                                    + (versionRow.showDate
+                                                       ? versionRow.dateWidth : 0))
+                                               - 56
                                         height: 55
                                         verticalAlignment: Text.AlignVCenter
                                         elide: Text.ElideRight

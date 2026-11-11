@@ -228,8 +228,7 @@ class StartupBackend(QObject):
         self.data_model.set_value("proxy", "enabled", enabled)
         self.data_model.set_value("proxy", "only_for_startup", True)
         self.data_model.save_config()
-        # 重建进程管理器，使代理开关立即作用于启动命令
-        self.process_manager = self._create_process_manager()
+        # 进程管理器每次启动都会重新读取配置，无需重建，避免丢弃正在运行的进程
         self._refresh_python_state()
         self.proxyEnabledChanged.emit()
         self.commandPreviewChanged.emit()
@@ -271,8 +270,15 @@ class StartupBackend(QObject):
 
     @Slot()
     def forceStopAllPython(self):
-        """强行终止系统中所有 python.exe 进程。"""
-        self.log_model.feed("正在查找并终止所有Python.exe进程...\n")
+        """强行终止 ComfyUI 进程树，并清理系统中残留的 python.exe。"""
+        self.log_model.feed("正在强制终止 ComfyUI 进程树...\n")
+        try:
+            if self.process_manager.is_running():
+                self.process_manager.force_kill()
+        except Exception as e:
+            print(f"强制终止 ComfyUI 进程树失败: {str(e)}")
+
+        self.log_model.feed("正在查找并终止所有 Python.exe 进程...\n")
         try:
             result = subprocess.run(
                 ["taskkill", "/F", "/IM", "python.exe"],
@@ -282,19 +288,15 @@ class StartupBackend(QObject):
                 text=True,
             )
             if result.returncode == 0:
-                self.log_model.feed("已成功终止所有Python.exe进程\n")
-                # 复位界面状态：结束启动器持有的 cmd.exe 进程，使 isRunning 回到 False
-                try:
-                    if self.process_manager.is_running():
-                        self.process_manager.force_kill()
-                        self.process_manager.wait_for_finished(3000)
-                except Exception as e:
-                    print(f"复位进程状态失败: {str(e)}")
-                self.isRunningChanged.emit()
+                self.log_model.feed("已成功终止所有 Python.exe 进程\n")
             else:
-                self.log_model.feed(f"终止进程时出现错误: {result.stderr}\n")
+                self.log_model.feed(
+                    "没有可终止的 Python.exe 进程（可能已全部退出）: "
+                    f"{(result.stderr or '').strip()}\n"
+                )
         except Exception as e:
             self.log_model.feed(f"执行命令时出错: {str(e)}\n")
+        self.isRunningChanged.emit()
 
     @Slot()
     def refreshCommandPreview(self):
@@ -302,8 +304,11 @@ class StartupBackend(QObject):
 
     @Slot()
     def onSettingsChanged(self):
-        """设置保存后重建进程管理器并重新连接信号。"""
-        self.process_manager = self._create_process_manager()
+        """设置保存后刷新路径状态与命令预览。
+
+        进程管理器会实时读取 data_model，因此不重建实例，
+        以免正在运行的 ComfyUI 失去管理（变成孤儿进程）。
+        """
         self._refresh_python_state()
         self.commandPreviewChanged.emit()
         self.isRunningChanged.emit()

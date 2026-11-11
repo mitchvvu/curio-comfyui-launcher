@@ -12,7 +12,6 @@ from PySide6.QtCore import (
     Property,
     QThread,
     Qt,
-    QTimer,
     QUrl,
     Signal,
     Slot,
@@ -21,6 +20,7 @@ from PySide6.QtGui import QGuiApplication
 
 from .. import nodes_local_info
 from ..data_model import get_application_dir
+from ..win_job import JobProcess
 from .node_version_backend import NodeVersionBackend
 
 MIRROR_CONFIGS = [
@@ -187,8 +187,7 @@ class NodesBackend(QObject):
         self._list_status = "尚未加载节点列表"
 
         self._pending_confirm = None
-        self._progress_process = None
-        self._progress_timer = None
+        self._progress_proc = None
         self._progress_on_finish = None
         self._update_thread = None
         self._active_node_backend = None
@@ -594,51 +593,53 @@ class NodesBackend(QObject):
 
     # ==================== 控制台命令 ====================
     def _run_console_command(self, title, content, display_cmd, env, on_finish=None):
+        if self._progress_proc is not None:
+            self.notifyError.emit("错误", "已有命令正在执行，请等待其结束或先取消")
+            return False
+
+        cmd_exe = os.path.join(
+            os.environ.get("SystemRoot", r"C:\Windows"), "System32", "cmd.exe"
+        )
+        process = JobProcess(self)
+        process.exited.connect(
+            lambda code, p=process: self._on_progress_exited(p, code)
+        )
         try:
-            process = subprocess.Popen(
-                f'cmd.exe /c "{display_cmd}"',
-                creationflags=subprocess.CREATE_NEW_CONSOLE,
+            process.start(
+                command_line=f'"{cmd_exe}" /c {display_cmd}',
                 env=env,
+                console=True,
+                capture=False,
             )
         except Exception as e:
+            process.deleteLater()
             self.notifyError.emit("错误", f"执行命令时出错：{str(e)}")
             return False
 
-        self._progress_process = process
+        self._progress_proc = process
         self._progress_on_finish = on_finish
         self.progressStarted.emit(title, content)
-
-        timer = QTimer(self)
-
-        def check_process():
-            if process.poll() is not None:
-                timer.stop()
-                self._progress_timer = None
-                self._progress_process = None
-                self.progressFinished.emit()
-                callback = self._progress_on_finish
-                self._progress_on_finish = None
-                if callback:
-                    callback()
-
-        timer.timeout.connect(check_process)
-        timer.start(500)
-        self._progress_timer = timer
         return True
+
+    def _on_progress_exited(self, process, exit_code):
+        if self._progress_proc is not process:
+            return
+        self._progress_proc = None
+        self.progressFinished.emit()
+        callback = self._progress_on_finish
+        self._progress_on_finish = None
+        if callback:
+            callback()
 
     @Slot()
     def cancelProgress(self):
-        if self._progress_timer is not None:
-            self._progress_timer.stop()
-            self._progress_timer = None
-        process = self._progress_process
-        self._progress_process = None
+        process = self._progress_proc
+        if process is None:
+            return
+        self._progress_proc = None
         self._progress_on_finish = None
-        if process is not None and process.poll() is None:
-            try:
-                process.terminate()
-            except Exception:
-                pass
+        # 先 Ctrl-C 让 pip / git 自行收尾，超时后终止整个作业（含子进程）
+        process.stop(2500)
 
     # ==================== 自定义节点安装 ====================
     @Slot()

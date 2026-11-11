@@ -133,16 +133,13 @@ class MainWindow(Window):
         return self.startup_backend.process_manager
 
     def closeEvent(self, event):
-        """窗口关闭事件，确保 ComfyUI 进程被正确关闭。"""
+        """窗口关闭事件，确保 ComfyUI 及其子进程被正确关闭。
+
+        Job 设置了 KILL_ON_JOB_CLOSE：这里只需关闭句柄，系统会立即结束
+        作业内的 ComfyUI、pip、自定义节点子进程等，无需阻塞等待。
+        """
         if self.process_manager is not None:
-            self.process_manager.stop_comfyui()
-            if self.process_manager.is_running():
-                if not self.process_manager.wait_for_finished(3000):
-                    self.process_manager.force_kill()
-                    self.process_manager._intentional_kill = True
-                    for _ in range(5):
-                        if self.process_manager.wait_for_finished(1000):
-                            break
+            self.process_manager.shutdown()
         event.accept()
 
 

@@ -512,7 +512,7 @@ Item {
                             anchors.fill: parent
                             anchors.margins: 2
                             clip: true
-                            spacing: 1
+                            spacing: 0
                             model: backend.nodeModel
 
                             delegate: Rectangle {
@@ -526,12 +526,17 @@ Item {
 
                                 readonly property int commitWidth: 90
                                 readonly property int dateWidth: 130
-                                // 窗口变窄时依次隐藏 commit 号、时间列
-                                readonly property bool showCommit: nodeList.width >= 700
-                                readonly property bool showDate: nodeList.width >= 560
+                                // 界面宽度不足 1024 时，改为名称/commit/日期三行堆叠
+                                readonly property bool compact: root.width < 1024
+                                // 宽屏时窗口继续变窄则依次隐藏 commit 号、时间列
+                                readonly property bool showCommit: nodeRow.compact
+                                                                    || nodeList.width >= 700
+                                readonly property bool showDate: nodeRow.compact
+                                                                  || nodeList.width >= 560
+                                readonly property int rowHeight: nodeRow.compact ? 74 : 55
 
                                 width: nodeList.width
-                                height: 55
+                                height: rowHeight
                                 color: nodeRowHover.hovered ? Enums.hoverColor : "transparent"
 
                                 HoverHandler {
@@ -541,108 +546,256 @@ Item {
                                 Connections {
                                     target: backend
                                     function onToggleCancelled(cancelIndex) {
-                                        if (cancelIndex === index)
+                                        if (cancelIndex === index) {
                                             enableCheck.checked = isEnabled
+                                            enableCheckCompact.checked = isEnabled
+                                        }
                                     }
                                 }
 
                                 Row {
                                     anchors.left: parent.left
                                     anchors.leftMargin: 12
+                                    anchors.right: actionsArea.left
+                                    anchors.rightMargin: 12
                                     anchors.verticalCenter: parent.verticalCenter
                                     spacing: 10
+                                    clip: true
 
-                                    Label {
-                                        width: 200
-                                        height: 55
-                                        verticalAlignment: Text.AlignVCenter
-                                        elide: Text.ElideRight
-                                        textFormat: Text.RichText
-                                        text: nameHtml
+                                    // 宽屏：名称、Commit、日期横向排列
+                                    Row {
+                                        visible: !nodeRow.compact
+                                        width: parent.width
+                                        spacing: 10
+
+                                        Label {
+                                            width: Math.max(60, parent.width
+                                                               - (nodeRow.showCommit
+                                                                  ? nodeRow.commitWidth + 10 : 0)
+                                                               - (nodeRow.showDate
+                                                                  ? nodeRow.dateWidth + 10 : 0))
+                                            height: 55
+                                            verticalAlignment: Text.AlignVCenter
+                                            elide: Text.ElideRight
+                                            textFormat: Text.RichText
+                                            text: nameHtml
+                                        }
+
+                                        Label {
+                                            width: nodeRow.commitWidth
+                                            visible: nodeRow.showCommit
+                                            height: 55
+                                            verticalAlignment: Text.AlignVCenter
+                                            elide: Text.ElideRight
+                                            type: Enums.label.type_caption
+                                            text: version
+                                        }
+
+                                        Label {
+                                            width: nodeRow.dateWidth
+                                            visible: nodeRow.showDate
+                                            height: 55
+                                            verticalAlignment: Text.AlignVCenter
+                                            elide: Text.ElideRight
+                                            type: Enums.label.type_caption
+                                            text: date
+                                        }
                                     }
 
-                                    Label {
-                                        width: nodeRow.commitWidth
-                                        visible: nodeRow.showCommit
-                                        height: 55
-                                        verticalAlignment: Text.AlignVCenter
-                                        elide: Text.ElideRight
-                                        type: Enums.label.type_caption
-                                        text: version
-                                    }
+                                    // 窄屏：名称 / Commit / 日期 三行堆叠，避免横向重叠
+                                    Column {
+                                        visible: nodeRow.compact
+                                        width: parent.width
+                                        spacing: 0
 
-                                    Label {
-                                        width: nodeRow.dateWidth
-                                        visible: nodeRow.showDate
-                                        height: 55
-                                        verticalAlignment: Text.AlignVCenter
-                                        elide: Text.ElideRight
-                                        type: Enums.label.type_caption
-                                        text: date
+                                        Label {
+                                            width: parent.width
+                                            height: 22
+                                            verticalAlignment: Text.AlignVCenter
+                                            elide: Text.ElideRight
+                                            textFormat: Text.RichText
+                                            text: nameHtml
+                                        }
+
+                                        Label {
+                                            width: parent.width
+                                            height: 22
+                                            verticalAlignment: Text.AlignVCenter
+                                            elide: Text.ElideRight
+                                            type: Enums.label.type_caption
+                                            text: version
+                                        }
+
+                                        Label {
+                                            width: parent.width
+                                            height: 22
+                                            verticalAlignment: Text.AlignVCenter
+                                            elide: Text.ElideRight
+                                            type: Enums.label.type_caption
+                                            text: date
+                                        }
                                     }
                                 }
 
-                                Row {
+                                Item {
+                                    id: actionsArea
+                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
                                     anchors.right: parent.right
                                     anchors.rightMargin: 12
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 8
+                                    width: nodeRow.compact ? compactActions.implicitWidth
+                                                           : nodeActions.implicitWidth
 
-                                    Label {
+                                    // 宽屏：启用状态与操作按钮同一行
+                                    Row {
+                                        id: nodeActions
+                                        visible: !nodeRow.compact
+                                        anchors.right: parent.right
                                         anchors.verticalCenter: parent.verticalCenter
-                                        text: isEnabled ? "已启用" : "已禁用"
-                                    }
+                                        spacing: 8
 
-                                    ToggleSwitch {
-                                        id: enableCheck
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: ""
-                                        checked: isEnabled
-                                        onToggled: (checked) => {
-                                            backend.toggleNode(index, checked)
+                                        Label {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: isEnabled ? "已启用" : "已禁用"
                                         }
-                                    }
 
-                                    Item {
-                                        id: copyReqPathItem
-                                        width: copyReqPathButton.implicitWidth
-                                        height: 30
-                                        visible: hasRequirements
+                                        ToggleSwitch {
+                                            id: enableCheck
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: ""
+                                            checked: isEnabled
+                                            onToggled: (checked) => {
+                                                backend.toggleNode(index, checked)
+                                            }
+                                        }
+
+                                        Item {
+                                            id: copyReqPathItem
+                                            width: copyReqPathButton.implicitWidth
+                                            height: 30
+                                            visible: hasRequirements
+
+                                            Button {
+                                                id: copyReqPathButton
+                                                height: parent.height
+                                                icon: "Copy"
+                                                text: "复制依赖路径"
+                                                enabled: isEnabled
+                                                onClicked: backend.copyRequirementsPathForNode(index)
+                                            }
+
+                                            // 右键打开依赖文件。鼠标区域必须放在按钮外侧，
+                                            // 否则会被 Button 当作自定义内容而隐藏按钮的图标与文字。
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                acceptedButtons: Qt.RightButton
+                                                enabled: isEnabled
+                                                onClicked: backend.openReqFileForNode(index)
+                                            }
+                                        }
 
                                         Button {
-                                            id: copyReqPathButton
-                                            height: parent.height
-                                            icon: "Copy"
-                                            text: "复制依赖路径"
+                                            height: 30
+                                            icon: "ArrowSync"
+                                            text: "更新"
                                             enabled: isEnabled
-                                            onClicked: backend.copyRequirementsPathForNode(index)
+                                            onClicked: backend.openNodeVersion(index)
                                         }
 
-                                        // 右键打开依赖文件。鼠标区域必须放在按钮外侧，
-                                        // 否则会被 Button 当作自定义内容而隐藏按钮的图标与文字。
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            acceptedButtons: Qt.RightButton
+                                        Button {
+                                            height: 30
+                                            icon: "Folder"
+                                            text: "打开"
                                             enabled: isEnabled
-                                            onClicked: backend.openReqFileForNode(index)
+                                            onClicked: backend.openFolderForNode(index)
                                         }
                                     }
 
-                                    Button {
-                                        height: 30
-                                        icon: "ArrowSync"
-                                        text: "更新"
-                                        enabled: isEnabled
-                                        onClicked: backend.openNodeVersion(index)
-                                    }
+                                    // 窄屏：启用开关靠右上角，操作按钮排在下方
+                                    Column {
+                                        id: compactActions
+                                        visible: nodeRow.compact
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.topMargin: 4
+                                        spacing: 4
 
-                                    Button {
-                                        height: 30
-                                        icon: "Folder"
-                                        text: "打开"
-                                        enabled: isEnabled
-                                        onClicked: backend.openFolderForNode(index)
+                                        Row {
+                                            anchors.right: parent.right
+                                            spacing: 8
+
+                                            Label {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: isEnabled ? "已启用" : "已禁用"
+                                            }
+
+                                            ToggleSwitch {
+                                                id: enableCheckCompact
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: ""
+                                                checked: isEnabled
+                                                onToggled: (checked) => {
+                                                    backend.toggleNode(index, checked)
+                                                }
+                                            }
+                                        }
+
+                                        Row {
+                                            anchors.right: parent.right
+                                            spacing: 8
+
+                                            Item {
+                                                id: copyReqPathItemCompact
+                                                width: copyReqPathButtonCompact.implicitWidth
+                                                height: 30
+                                                visible: hasRequirements
+
+                                                Button {
+                                                    id: copyReqPathButtonCompact
+                                                    height: parent.height
+                                                    icon: "Copy"
+                                                    text: "复制依赖路径"
+                                                    enabled: isEnabled
+                                                    onClicked: backend.copyRequirementsPathForNode(index)
+                                                }
+
+                                                // 右键打开依赖文件。鼠标区域必须放在按钮外侧，
+                                                // 否则会被 Button 当作自定义内容而隐藏按钮的图标与文字。
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    acceptedButtons: Qt.RightButton
+                                                    enabled: isEnabled
+                                                    onClicked: backend.openReqFileForNode(index)
+                                                }
+                                            }
+
+                                            Button {
+                                                height: 30
+                                                icon: "ArrowSync"
+                                                text: "更新"
+                                                enabled: isEnabled
+                                                onClicked: backend.openNodeVersion(index)
+                                            }
+
+                                            Button {
+                                                height: 30
+                                                icon: "Folder"
+                                                text: "打开"
+                                                enabled: isEnabled
+                                                onClicked: backend.openFolderForNode(index)
+                                            }
+                                        }
                                     }
+                                }
+
+                                // 节点条目之间的分隔线
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    height: 1
+                                    color: Enums.borderColor
+                                    visible: index < nodeList.count - 1
                                 }
                             }
                         }
